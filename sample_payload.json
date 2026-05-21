@@ -1,0 +1,18 @@
+{
+  "high_priority_lead": {
+    "name": "Aylin Mammadova",
+    "email": "aylin.mammadova@example.com",
+    "company": "Caspian Growth Studio",
+    "budget": 3500,
+    "project_type": "automation",
+    "message": "We need an automation system that captures inbound leads from our website, enriches company details, routes qualified prospects to the right owner, and logs everything into our CRM without manual copy-paste."
+  },
+  "low_priority_lead": {
+    "name": "Samir Aliyev",
+    "email": "samir.aliyev@example.com",
+    "company": "Small Local Shop",
+    "budget": 150,
+    "project_type": "website",
+    "message": "Need a simple contact page update."
+  }
+}

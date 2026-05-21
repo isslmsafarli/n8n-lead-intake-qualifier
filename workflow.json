@@ -1,0 +1,324 @@
+{
+  "name": "Demo 8 - Lead Intake Form Qualifier",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-intake",
+        "responseMode": "onReceived",
+        "options": {
+          "responseCode": 200,
+          "responseData": "firstEntryJson"
+        }
+      },
+      "id": "f2d5b1c1-442d-4f0f-8a42-4c1e57f0d401",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -900,
+        0
+      ],
+      "webhookId": "9c7c1e90-2f8a-4e94-9c8f-6f62c7ab9f27"
+    },
+    {
+      "parameters": {
+        "jsCode": "const source = $json.body ?? $json;\n\nconst rawBudget = source.budget ?? 0;\nconst budget = typeof rawBudget === 'number'\n  ? rawBudget\n  : Number(String(rawBudget).replace(/[^0-9.]/g, '')) || 0;\n\nconst projectType = String(source.project_type ?? '').trim().toLowerCase();\nconst message = String(source.message ?? '');\n\nlet score = 1;\n\nif (budget > 2000) {\n  score += 5;\n} else if (budget > 500) {\n  score += 3;\n}\n\nif (['automation', 'scraping'].includes(projectType)) {\n  score += 2;\n}\n\nif (message.length > 100) {\n  score += 1;\n}\n\nscore = Math.max(1, Math.min(score, 10));\n\nlet priority = 'low';\nif (score >= 8) {\n  priority = 'high';\n} else if (score >= 5) {\n  priority = 'medium';\n}\n\nreturn [\n  {\n    json: {\n      name: source.name ?? '',\n      email: source.email ?? '',\n      company: source.company ?? '',\n      budget,\n      project_type: projectType,\n      message,\n      score,\n      priority,\n      received_at: new Date().toISOString()\n    }\n  }\n];"
+      },
+      "id": "7d2b38a5-7f47-47b0-bc71-3d9a60b00e89",
+      "name": "Score Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a998d0e7-c9c3-4d48-84e4-99fcfe0df5f2",
+              "leftValue": "={{ $json.priority }}",
+              "rightValue": "high",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3f2644b0-a5bd-45a1-9950-687dddb0715c",
+      "name": "IF High Priority",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -380,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "owner@example.com",
+        "toEmail": "owner@example.com",
+        "subject": "=HOT LEAD: {{ $json.company || $json.name }} scored {{ $json.score }}/10",
+        "emailFormat": "html",
+        "html": "=<h2>High-priority lead received</h2>\n<table cellpadding=\"6\" cellspacing=\"0\" border=\"1\">\n  <tr><td><strong>Name</strong></td><td>{{ $json.name }}</td></tr>\n  <tr><td><strong>Email</strong></td><td>{{ $json.email }}</td></tr>\n  <tr><td><strong>Company</strong></td><td>{{ $json.company }}</td></tr>\n  <tr><td><strong>Budget</strong></td><td>${{ $json.budget }}</td></tr>\n  <tr><td><strong>Project Type</strong></td><td>{{ $json.project_type }}</td></tr>\n  <tr><td><strong>Score</strong></td><td>{{ $json.score }}/10</td></tr>\n  <tr><td><strong>Priority</strong></td><td>{{ $json.priority.toUpperCase() }}</td></tr>\n  <tr><td><strong>Received</strong></td><td>{{ $json.received_at }}</td></tr>\n</table>\n<h3>Message</h3>\n<p>{{ $json.message }}</p>",
+        "options": {}
+      },
+      "id": "5d57936c-8209-4437-bcd7-c7e80a81d82c",
+      "name": "Send High Priority Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        -100,
+        -120
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_SMTP_CREDENTIAL_ID",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "owner@example.com",
+        "toEmail": "owner@example.com",
+        "subject": "=New lead: {{ $json.company || $json.name }} scored {{ $json.score }}/10",
+        "emailFormat": "html",
+        "html": "=<h2>New lead received</h2>\n<table cellpadding=\"6\" cellspacing=\"0\" border=\"1\">\n  <tr><td><strong>Name</strong></td><td>{{ $json.name }}</td></tr>\n  <tr><td><strong>Email</strong></td><td>{{ $json.email }}</td></tr>\n  <tr><td><strong>Company</strong></td><td>{{ $json.company }}</td></tr>\n  <tr><td><strong>Budget</strong></td><td>${{ $json.budget }}</td></tr>\n  <tr><td><strong>Project Type</strong></td><td>{{ $json.project_type }}</td></tr>\n  <tr><td><strong>Score</strong></td><td>{{ $json.score }}/10</td></tr>\n  <tr><td><strong>Priority</strong></td><td>{{ $json.priority.toUpperCase() }}</td></tr>\n  <tr><td><strong>Received</strong></td><td>{{ $json.received_at }}</td></tr>\n</table>\n<h3>Message</h3>\n<p>{{ $json.message }}</p>",
+        "options": {}
+      },
+      "id": "159af8ca-57fd-424c-854b-5d39998f914b",
+      "name": "Send Standard Lead Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        -100,
+        120
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_SMTP_CREDENTIAL_ID",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_GOOGLE_SHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $('Score Lead').item.json.name }}",
+            "email": "={{ $('Score Lead').item.json.email }}",
+            "company": "={{ $('Score Lead').item.json.company }}",
+            "budget": "={{ $('Score Lead').item.json.budget }}",
+            "project_type": "={{ $('Score Lead').item.json.project_type }}",
+            "message": "={{ $('Score Lead').item.json.message }}",
+            "score": "={{ $('Score Lead').item.json.score }}",
+            "priority": "={{ $('Score Lead').item.json.priority }}",
+            "received_at": "={{ $('Score Lead').item.json.received_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "budget",
+              "displayName": "budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "project_type",
+              "displayName": "project_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "1e690290-1538-4132-8ea2-503b7eaa90f9",
+      "name": "Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        180,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Score Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Lead": {
+      "main": [
+        [
+          {
+            "node": "IF High Priority",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF High Priority": {
+      "main": [
+        [
+          {
+            "node": "Send High Priority Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Standard Lead Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send High Priority Email": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Standard Lead Email": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "620d0c6e-fce8-4df2-92f2-380e6813dd46",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "demo-8-lead-intake-qualifier",
+  "tags": []
+}
